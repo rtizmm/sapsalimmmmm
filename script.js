@@ -377,6 +377,8 @@
     document.body.classList.add("entered");
     setTimeout(() => $("#gate").remove(), 650);
     riseName();
+    // Tam ekran galeriyi kullanıcı aşağı inmeden sessizce hazırla (açılışta 0ms gecikme!)
+    setTimeout(() => { if (typeof ensureLbDeck === "function") ensureLbDeck(); }, 700);
   }
   $("#openBtn").addEventListener("click", openGate, { once: true });
 
@@ -406,6 +408,9 @@
   const prevBday = new Date(bday.getFullYear() - 1, bday.getMonth(), bday.getDate());
   const since = new Date(S.sevgiliOlduk);
   let wasBefore = Date.now() < bday;
+  let bizCounted = reduce;
+  let lastAliveDays = 1;
+  let lastYearProg = 0;
 
   function tickAll() {
     const now = Date.now();
@@ -430,16 +435,38 @@
     $("#cSec").textContent = pad(ts % 60);
 
     // Dünyadaki gün & yıl ilerlemesi
-    const aliveDays = Math.max(1, Math.floor((now - birthDate) / 86400000));
-    $("#worldDays").textContent = numFmt.format(aliveDays);
-    const prog = Math.min(Math.max((now - prevBday) / (bday - prevBday), 0), 1);
-    $("#yearProgress").style.transform = `scaleX(${prog.toFixed(4)})`;
-    $("#yearProgressLabel").textContent = prog >= 1
+    lastAliveDays = Math.max(1, Math.floor((now - birthDate) / 86400000));
+    lastYearProg = Math.min(Math.max((now - prevBday) / (bday - prevBday), 0), 1);
+    if (bizCounted) {
+      $("#worldDays").textContent = numFmt.format(lastAliveDays);
+      $("#yearProgress").style.transform = `scaleX(${lastYearProg.toFixed(4)})`;
+    }
+    $("#yearProgressLabel").textContent = lastYearProg >= 1
       ? `${S.yeniYas}. yaşın kutlu olsun hayatımmm ♡`
-      : `${S.yeniYas}. yaşına %${Math.min(99.9, prog * 100).toFixed(1)} yaklaştık`;
+      : `${S.yeniYas}. yaşına %${Math.min(99.9, lastYearProg * 100).toFixed(1)} yaklaştık`;
   }
   tickAll();
   setInterval(tickAll, 1000);
+
+  // Wrapped tarzı sayaç yükselişi (#biz ekrana ilk girdiğinde 0 -> 5.478)
+  if (!reduce) {
+    const bizObs = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting || bizCounted) return;
+      bizCounted = true;
+      bizObs.disconnect();
+      const targetDays = lastAliveDays;
+      const targetProg = lastYearProg;
+      const t0 = performance.now(), dur = 1150;
+      (function animStat(now) {
+        const p = Math.min((now - t0) / dur, 1);
+        const e = 1 - Math.pow(1 - p, 3);
+        $("#worldDays").textContent = numFmt.format(Math.round(targetDays * e));
+        $("#yearProgress").style.transform = `scaleX(${(targetProg * e).toFixed(4)})`;
+        if (p < 1) requestAnimationFrame(animStat);
+      })(t0);
+    }, { threshold: 0.35 });
+    bizObs.observe($("#biz"));
+  }
 
   /* ---------- Zaman çizelgesi (bölüm kartları + GPU scroll) ---------- */
   const tlList = $("#timeline");
@@ -521,7 +548,7 @@
   function createCoverflow(opts) {
     const {
       viewport, track, strip, prevBtn, nextBtn, counterEl, capEl, barFillEl,
-      slideClass, dotClass, stepRatio, maxStepPx, onCenterClick, onContinue
+      slideClass, dotClass, stepRatio, maxStepPx, onCenterClick, onContinue, onChange, onInteract
     } = opts;
     let idx = 0;
     let slides = [];
@@ -570,7 +597,7 @@
           img.loading = "lazy";
           b.appendChild(img);
         }
-        b.addEventListener("click", () => go(i));
+        b.addEventListener("click", () => { if (onInteract) onInteract(); go(i); });
         strip.appendChild(b);
         dots.push(b);
       }
@@ -624,6 +651,26 @@
         dots[idx].scrollIntoView({ behavior: reduce ? "auto" : "smooth", inline: "center", block: "nearest" });
       }
       if (isEnd) chime([523.25, 659.25, 783.99], 85, 0.032);
+      if (onChange) onChange(idx);
+    }
+
+    // Spotify Wrapped tarzı deste açılma (fan-out) girişi
+    function fanIn() {
+      if (reduce) { layout(0); return; }
+      viewport.classList.add("dragging");
+      slides.forEach((el, i) => {
+        const baseOff = i - idx;
+        if (Math.abs(baseOff) > 2) return;
+        el.style.opacity = baseOff === 0 ? "0.2" : "0";
+        el.style.transform = baseOff === 0
+          ? "translate3d(0px, 26px, -60px) scale(0.91)"
+          : "translate3d(0px, 16px, -180px) scale(0.76)";
+      });
+      void viewport.offsetWidth;
+      requestAnimationFrame(() => {
+        viewport.classList.remove("dragging");
+        layout(0);
+      });
     }
 
     viewport.addEventListener("pointerdown", (e) => {
@@ -645,64 +692,179 @@
       if (!dragging) return;
       dragging = false;
       viewport.classList.remove("dragging");
-      if (Math.abs(deltaX) > 48) go(idx + (deltaX < 0 ? 1 : -1));
-      else layout(0);
+      if (Math.abs(deltaX) > 48) {
+        if (onInteract) onInteract();
+        go(idx + (deltaX < 0 ? 1 : -1));
+      } else layout(0);
       deltaX = 0;
       setTimeout(() => (didDrag = false), 40);
     }
     viewport.addEventListener("pointerup", endDrag);
     viewport.addEventListener("pointercancel", endDrag);
 
-    if (prevBtn) prevBtn.addEventListener("click", () => go(idx - 1));
-    if (nextBtn) nextBtn.addEventListener("click", () => go(idx + 1));
+    if (prevBtn) prevBtn.addEventListener("click", () => { if (onInteract) onInteract(); go(idx - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", () => { if (onInteract) onInteract(); go(idx + 1); });
 
     go(0, true);
-    return { go, layout, getIndex: () => idx };
+    return { go, layout, fanIn, getIndex: () => idx };
   }
 
-  // Tam ekran dialog galerisi (akıcı açılış/kapanış + kaydırınca otomatik tam ekran)
+  // Tam ekran Spotify Wrapped dialog galerisi (0ms açılış + hikâye girişi + slayt modu)
+  const lbStories = $("#lbStories"), lbAmbient = $("#lbAmbient");
+  const lbAutoBtn = $("#lbAutoBtn"), lbAutoLabel = $("#lbAutoLabel");
   let lbDeck = null;
+  let lbStorySegs = [];
   let lastTrigger = null;
   let wheelLock = 0;
   let lbClosing = false;
   let galleryAutoOpened = false;
+  let introTimer = null;
+  let introDoneTimer = null;
+  let introActive = false;
+  let autoPlayTimer = null;
+  let isAutoPlaying = false;
 
-  function openLightbox(startIdx, trigger = null) {
+  function syncStorySegments(curIdx) {
+    lbStorySegs.forEach((seg, i) => {
+      seg.classList.remove("done", "current");
+      if (i < curIdx) seg.classList.add("done");
+      else if (i === curIdx) {
+        void seg.offsetWidth;
+        seg.classList.add("current");
+      }
+    });
+    if (lbAmbient) lbAmbient.dataset.mood = String(curIdx % 4);
+  }
+
+  function stopAutoStory() {
+    isAutoPlaying = false;
+    clearTimeout(autoPlayTimer);
+    autoPlayTimer = null;
+    lightbox.classList.remove("autoplaying");
+    if (lbAutoBtn) lbAutoBtn.setAttribute("aria-pressed", "false");
+    if (lbAutoLabel) lbAutoLabel.textContent = "Slayt";
+  }
+
+  function scheduleNextStory() {
+    clearTimeout(autoPlayTimer);
+    if (!isAutoPlaying || !lightbox.open || !lbDeck) return;
+    const cur = lbDeck.getIndex();
+    if (cur >= TOTAL_SLIDES - 1) { stopAutoStory(); return; }
+    autoPlayTimer = setTimeout(() => {
+      if (!isAutoPlaying || !lightbox.open || !lbDeck) return;
+      lbDeck.go(lbDeck.getIndex() + 1);
+      scheduleNextStory();
+    }, 3200);
+  }
+
+  function startAutoStory() {
+    if (!lbDeck || !lightbox.open) return;
+    if (lbDeck.getIndex() >= TOTAL_SLIDES - 1) lbDeck.go(0);
+    isAutoPlaying = true;
+    lightbox.classList.add("autoplaying");
+    lbAutoBtn.setAttribute("aria-pressed", "true");
+    lbAutoLabel.textContent = "Duraklat";
+    syncStorySegments(lbDeck.getIndex());
+    scheduleNextStory();
+  }
+
+  if (lbAutoBtn) {
+    lbAutoBtn.addEventListener("click", () => {
+      if (isAutoPlaying) stopAutoStory();
+      else startAutoStory();
+    });
+  }
+
+  function ensureLbDeck() {
+    if (lbDeck || !photos.length) return;
+    if (lbStories && !lbStorySegs.length) {
+      lbStories.replaceChildren();
+      for (let i = 0; i < TOTAL_SLIDES; i++) {
+        const seg = document.createElement("span");
+        seg.className = "lb-seg";
+        seg.innerHTML = "<i></i>";
+        lbStories.appendChild(seg);
+        lbStorySegs.push(seg);
+      }
+    }
+    lbDeck = createCoverflow({
+      viewport: lbViewport,
+      track: lbTrack,
+      strip: lbStrip,
+      prevBtn: lightboxPrev,
+      nextBtn: lightboxNext,
+      counterEl: lightboxCounter,
+      capEl: lightboxCaption,
+      barFillEl: $("#lbBarFill"),
+      slideClass: "lb-slide",
+      dotClass: "lb-dot",
+      stepRatio: 0.72,
+      maxStepPx: 500,
+      onContinue: () => closeLightbox(true),
+      onChange: (i) => {
+        syncStorySegments(i);
+        if (i >= TOTAL_SLIDES - 1) stopAutoStory();
+      },
+      onInteract: () => stopAutoStory(),
+    });
+  }
+
+  function finishWrappedIntro() {
+    if (!introActive) return;
+    introActive = false;
+    clearTimeout(introTimer);
+    clearTimeout(introDoneTimer);
+    lightbox.classList.remove("intro-active");
+    lightbox.classList.add("intro-out");
+    lightbox.classList.add("deck-ready");
+    if (lbDeck) lbDeck.fanIn();
+    introDoneTimer = setTimeout(() => lightbox.classList.remove("intro-out"), 480);
+  }
+
+  function openLightbox(startIdx, trigger = null, withWrappedIntro = false) {
     if (!photos.length || lightbox.open) return;
     galleryAutoOpened = true;
     lbClosing = false;
     lastTrigger = trigger;
-    if (!lbDeck) {
-      lbDeck = createCoverflow({
-        viewport: lbViewport,
-        track: lbTrack,
-        strip: lbStrip,
-        prevBtn: lightboxPrev,
-        nextBtn: lightboxNext,
-        counterEl: lightboxCounter,
-        capEl: lightboxCaption,
-        barFillEl: $("#lbBarFill"),
-        slideClass: "lb-slide",
-        dotClass: "lb-dot",
-        stepRatio: 0.72,
-        maxStepPx: 500,
-        onContinue: () => closeLightbox(true),
-      });
-    }
-    lightbox.classList.remove("shown", "closing");
+    ensureLbDeck();
+    stopAutoStory();
+    clearTimeout(introTimer);
+    clearTimeout(introDoneTimer);
+
+    const daysTogether = Math.max(1, Math.floor((Date.now() - since) / 86400000));
+    const kicker = $("#lbWrappedKicker");
+    if (kicker) kicker.textContent = `${numFmt.format(daysTogether)} GÜNDE`;
+
+    lightbox.classList.remove("shown", "closing", "intro-active", "intro-out", "deck-ready");
     lightbox.showModal();
     $("#lbShell").focus({ preventScroll: true });
     lbDeck.go(startIdx, true);
     void lightbox.offsetWidth;
+
+    const doIntro = withWrappedIntro && !reduce;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (lightbox.open && !lbClosing) lightbox.classList.add("shown");
+      if (!lightbox.open || lbClosing) return;
+      lightbox.classList.add("shown");
+      if (doIntro) {
+        introActive = true;
+        lightbox.classList.add("intro-active");
+        introTimer = setTimeout(finishWrappedIntro, 1350);
+      } else {
+        introActive = false;
+        lightbox.classList.add("deck-ready");
+        lbDeck.fanIn();
+      }
     }));
   }
 
   function closeLightbox(scrollNext = false) {
     if (!lightbox.open || lbClosing) return;
     lbClosing = true;
-    lightbox.classList.remove("shown");
+    introActive = false;
+    clearTimeout(introTimer);
+    clearTimeout(introDoneTimer);
+    stopAutoStory();
+    lightbox.classList.remove("shown", "intro-active", "intro-out", "deck-ready");
     lightbox.classList.add("closing");
     setTimeout(() => {
       if (lightbox.open) lightbox.close();
@@ -711,7 +873,7 @@
       if (scrollNext) {
         $("#kavanoz").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       }
-    }, reduce ? 30 : 360);
+    }, reduce ? 30 : 340);
   }
 
   lightbox.addEventListener("cancel", (e) => {
@@ -722,29 +884,38 @@
   lightbox.addEventListener("wheel", (e) => {
     if (!lbDeck) return;
     e.preventDefault();
+    if (introActive) { finishWrappedIntro(); return; }
     const now = performance.now();
     if (now - wheelLock < 280) return;
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (Math.abs(delta) > 14) {
       wheelLock = now;
+      stopAutoStory();
       lbDeck.go(lbDeck.getIndex() + (delta > 0 ? 1 : -1));
     }
   }, { passive: false });
 
   lightboxClose.addEventListener("click", () => closeLightbox(false));
   lightbox.addEventListener("click", (e) => {
+    if (introActive) { finishWrappedIntro(); return; }
     if (e.target === lightbox || e.target === lbViewport || e.target === lbTrack) closeLightbox(false);
   });
   lightbox.addEventListener("close", () => {
+    stopAutoStory();
     if (inlineDeck && lbDeck) inlineDeck.go(lbDeck.getIndex(), true);
     if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
   });
   lightbox.addEventListener("keydown", (e) => {
     if (!lbDeck) return;
-    if (e.key === "ArrowLeft") { e.preventDefault(); lbDeck.go(lbDeck.getIndex() - 1); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); lbDeck.go(lbDeck.getIndex() + 1); }
-    else if (e.key === "Home") { e.preventDefault(); lbDeck.go(0); }
-    else if (e.key === "End") { e.preventDefault(); lbDeck.go(TOTAL_SLIDES - 1); }
+    if (introActive && ["ArrowLeft", "ArrowRight", " ", "Enter"].includes(e.key)) {
+      e.preventDefault();
+      finishWrappedIntro();
+      return;
+    }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stopAutoStory(); lbDeck.go(lbDeck.getIndex() - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stopAutoStory(); lbDeck.go(lbDeck.getIndex() + 1); }
+    else if (e.key === "Home") { e.preventDefault(); stopAutoStory(); lbDeck.go(0); }
+    else if (e.key === "End") { e.preventDefault(); stopAutoStory(); lbDeck.go(TOTAL_SLIDES - 1); }
   });
 
   // Sayfa içi ana albüm (doğrudan 3D saydam galeri)
@@ -827,7 +998,7 @@
           autoTimer = setTimeout(() => {
             if (galleryAutoOpened || stageOpen || lightbox.open) return;
             stopTour();
-            openLightbox(inlineDeck.getIndex(), null);
+            openLightbox(inlineDeck.getIndex(), null, true);
             albumObserver.disconnect();
           }, 220);
         } else {
