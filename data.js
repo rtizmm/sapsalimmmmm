@@ -6,7 +6,7 @@
 window.SITE = {
   // İsim ve hitaplar
   isim: "Nazlı",
-  heroBaslik: "Nazlımmm",
+  heroBaslik: "sapsaalimmmm",
   lakap: "Balımmm",
   imza: "Senin Emir'in ♡",
   marka: "Nazlı & Emir",

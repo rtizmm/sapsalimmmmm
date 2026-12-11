@@ -474,9 +474,10 @@ html.auto-scrolling { scroll-behavior: auto; }
   font-family: var(--display);
   font-style: italic;
   font-weight: 600;
-  font-size: clamp(3.6rem, 15.5vw, 9.8rem);
-  line-height: 1.02;
+  font-size: clamp(2.55rem, 10.6vw, 8.6rem);
+  line-height: 1.04;
   letter-spacing: -0.025em;
+  white-space: nowrap;
   margin: 0.04em 0 0.12em;
 }
 .hero-name > span { grid-area: 1 / 1; padding: 0.06em 0.18em; }
