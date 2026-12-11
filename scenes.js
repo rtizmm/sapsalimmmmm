@@ -41,12 +41,13 @@ const ctx = canvas && canvas.getContext('2d');
   };
 
   // Materials:
-  // 0 = Velvet box exterior (royal burgundy-rose)
-  // 1 = Rose-gold trim along box seams
-  // 2 = Plush velvet interior cushion (crimson-plum)
-  // 3 = Rose-gold ring band & 4 prongs
-  // 4 = Brilliant-cut solitaire diamond (icy crystal + rainbow fire)
+  // 0 = Velvet box exterior (midnight sapphire)
+  // 1 = Champagne-gold trim along box seams
+  // 2 = Plush velvet interior cushion (dark indigo)
+  // 3 = 24K champagne-gold ring band & 4 prongs
+  // 4 = Brilliant-cut solitaire diamond (icy crystal + aurora fire)
   // 5 = Glowing rose heart inside the open lid
+  // 6 = Matte dark velvet lid interior (so the gold ring & diamond pop cleanly)
 
   const basePoints = [];
   const lidPoints = [];
@@ -85,13 +86,13 @@ const ctx = canvas && canvas.getContext('2d');
 
   function buildGeometry() {
     // 1. Lower velvet ring box
-    addBox(basePoints, -0.78, -0.50, -0.70, 0.78, 0.02, 0.70, 0.058, 0, true, false);
+    addBox(basePoints, -0.78, -0.50, -0.70, 0.78, 0.02, 0.70, 0.062, 0, true, false);
 
     // 2. Plush curved velvet cushion inside the base
-    for (let i = 0; i <= 24; i++) {
-      const x = -0.68 + (1.36 * i) / 24;
-      for (let j = 0; j <= 20; j++) {
-        const z = -0.60 + (1.20 * j) / 20;
+    for (let i = 0; i <= 22; i++) {
+      const x = -0.68 + (1.36 * i) / 22;
+      for (let j = 0; j <= 18; j++) {
+        const z = -0.60 + (1.20 * j) / 18;
         const y = -0.02 + 0.08 * Math.sin((Math.PI * Math.abs(z)) / 0.60);
         const ny = 1;
         const nz = ((0.08 * Math.PI) / 0.60) * Math.cos((Math.PI * Math.abs(z)) / 0.60) * (z >= 0 ? -1 : 1);
@@ -105,12 +106,12 @@ const ctx = canvas && canvas.getContext('2d');
       }
     }
 
-    // 3. Hinged upper velvet lid (hinge along y = 0.02, z = -0.70)
-    addBox(lidPoints, -0.78, 0.02, -0.70, 0.78, 0.42, 0.70, 0.06, 0, false, true);
+    // 3. Hinged upper velvet lid (mat 6: koyu mat kadife — altın yüzük net patlar!)
+    addBox(lidPoints, -0.78, 0.02, -0.70, 0.78, 0.42, 0.70, 0.066, 6, false, true);
 
-    // Glowing heart motif on the inner lid lining (faces viewer when lid swings up & back!)
-    for (let i = 0; i < 48; i++) {
-      const t = (i / 48) * TAU;
+    // Glowing heart motif on the inner lid lining
+    for (let i = 0; i < 44; i++) {
+      const t = (i / 44) * TAU;
       const hx = (16 * Math.sin(t) ** 3) / 56;
       const hz = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 56;
       lidPoints.push({
@@ -123,12 +124,12 @@ const ctx = canvas && canvas.getContext('2d');
       });
     }
 
-    // 4. Prominent Rose-Gold Ring Band (facing viewer cleanly in the XY plane!)
-    const R = 0.37;
-    const r = 0.068;
-    const cy = 0.27;
-    const nu = 96;
-    const nv = 18;
+    // 4. Prominent 24K Champagne-Gold Ring Band
+    const R = 0.39;
+    const r = 0.076;
+    const cy = 0.28;
+    const nu = 90;
+    const nv = 16;
     for (let i = 0; i < nu; i++) {
       const u = (i / nu) * TAU;
       const cu = Math.cos(u), su = Math.sin(u);
@@ -148,16 +149,16 @@ const ctx = canvas && canvas.getContext('2d');
       }
     }
 
-    // 5. Four delicate rose-gold prongs cradling the diamond
-    const girdleY = cy + R + 0.16;
-    const girdleR = 0.23;
+    // 5. Four delicate gold prongs cradling the solitaire diamond
+    const girdleY = cy + R + 0.17;
+    const girdleR = 0.255;
     for (let k = 0; k < 4; k++) {
       const ang = ((k + 0.5) * TAU) / 4;
       const ca = Math.cos(ang), sa = Math.sin(ang);
       for (let s = 0; s <= 14; s++) {
         const f = s / 14;
-        const pr = 0.09 + f * (girdleR + 0.025 - 0.09);
-        const py = cy + R - 0.02 + f * (girdleY + 0.085 - (cy + R - 0.02));
+        const pr = 0.095 + f * (girdleR + 0.024 - 0.095);
+        const py = cy + R - 0.02 + f * (girdleY + 0.088 - (cy + R - 0.02));
         for (let a = 0; a < 5; a++) {
           const oa = (a / 5) * TAU;
           basePoints.push({
@@ -172,9 +173,9 @@ const ctx = canvas && canvas.getContext('2d');
       }
     }
 
-    // 6. Brilliant-cut Solitaire Diamond (pavilion + crown + table)
-    const tableY = girdleY + 0.095;
-    const tableR = 0.14;
+    // 6. Crisp Brilliant-cut Solitaire Diamond (pavilion + crown + table)
+    const tableY = girdleY + 0.105;
+    const tableR = 0.155;
     const culetY = cy + R + 0.01;
     const facets = 16;
 
@@ -225,59 +226,121 @@ const ctx = canvas && canvas.getContext('2d');
 
     [basePoints, lidPoints].forEach((arr) => {
       arr.forEach((p, idx) => {
-        p.sx = (hash(idx * 17.3 + p.mat * 5) - 0.5) * 3.6;
-        p.sy = (hash(idx * 31.1 + p.mat * 9) - 0.5) * 3.2;
-        p.sz = (hash(idx * 47.9 + p.mat * 13) - 0.5) * 3.6;
+        p.sx = (hash(idx * 17.3 + p.mat * 5) - 0.5) * 3.4;
+        p.sy = (hash(idx * 31.1 + p.mat * 9) - 0.5) * 3.0;
+        p.sz = (hash(idx * 47.9 + p.mat * 13) - 0.5) * 3.4;
       });
     });
   }
 
   buildGeometry();
 
-  const stars = Array.from({ length: 55 }, (_, i) => ({
+  const stars = Array.from({ length: 64 }, (_, i) => ({
     x: hash(i * 19 + 1),
     y: hash(i * 37 + 3),
+    r: 0.6 + hash(i * 43 + 9) * 1.25,
     phase: hash(i * 53 + 7) * TAU,
-    speed: 1.0 + hash(i * 71 + 9) * 1.4
+    speed: 1.0 + hash(i * 71 + 9) * 1.4,
+    rose: i % 3 === 0
   }));
+
+  // İki yandan hemen ilk saniyeden süzülerek yükselen sıcak dilek fenerleri (yüzük kutusunu örtmez)
+  const lanterns = Array.from({ length: 14 }, (_, i) => {
+    const leftSide = i % 2 === 0;
+    return {
+      x: leftSide ? 0.06 + hash(i * 23 + 2) * 0.20 : 0.74 + hash(i * 23 + 2) * 0.20,
+      baseY: 0.42 + hash(i * 37 + 4) * 0.76,
+      speed: 0.056 + hash(i * 53 + 6) * 0.038,
+      sway: 0.012 + hash(i * 67 + 8) * 0.015,
+      scale: 0.72 + hash(i * 83 + 1) * 0.66,
+      phase: hash(i * 97 + 3) * TAU,
+      delay: (i % 4) * 0.18
+    };
+  });
+
+  function drawLantern(lx, ly, sc, alpha, t, phase) {
+    if (alpha <= 0.02) return;
+    const w = 13 * sc, h = 17 * sc;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(lx, ly);
+
+    const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, h * 1.9);
+    halo.addColorStop(0, 'rgba(251, 224, 188, 0.34)');
+    halo.addColorStop(0.5, 'rgba(242, 156, 180, 0.12)');
+    halo.addColorStop(1, 'rgba(242, 156, 180, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, h * 1.9, 0, TAU);
+    ctx.fill();
+
+    const bodyGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+    bodyGrad.addColorStop(0, '#f29cb4');
+    bodyGrad.addColorStop(0.45, '#f5c78e');
+    bodyGrad.addColorStop(1, '#fff6e4');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.42, -h * 0.5);
+    ctx.quadraticCurveTo(-w * 0.65, 0, -w * 0.32, h * 0.5);
+    ctx.lineTo(w * 0.32, h * 0.5);
+    ctx.quadraticCurveTo(w * 0.65, 0, w * 0.42, -h * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    const flick = 0.8 + 0.2 * Math.sin(t * 9 + phase);
+    ctx.fillStyle = `rgba(255, 252, 236, ${flick.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(0, h * 0.25, 2.2 * sc, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
 
   function shadeColor(mat, diff, spec, phase, t) {
     shadeOut.glint = 0;
+    if (mat === 6) {
+      // Koyu mat safir-lacivert kapak içi — altın yüzük ve pırlanta maksimum netlikte parlar
+      const b = 0.16 + 0.34 * diff;
+      shadeOut.r = clamp(Math.round(18 + b * 40), 16, 62);
+      shadeOut.g = clamp(Math.round(26 + b * 54), 22, 84);
+      shadeOut.b = clamp(Math.round(58 + b * 96), 50, 142);
+      shadeOut.lum = clamp(b * 0.45, 0.12, 0.34);
+      return shadeOut;
+    }
     if (mat === 0) {
-      // Gece safiri / kraliyet laciverti kadife kutu (12 Aralık temasına özel)
-      const b = 0.28 + 0.58 * diff + 0.30 * spec;
-      shadeOut.r = clamp(Math.round(32 + b * 86), 24, 148);
-      shadeOut.g = clamp(Math.round(52 + b * 116), 36, 188);
-      shadeOut.b = clamp(Math.round(118 + b * 136), 88, 255);
-      shadeOut.lum = clamp(b * 0.9, 0.24, 0.96);
+      // Gece safiri / kraliyet laciverti kadife kutu dış gövde
+      const b = 0.26 + 0.54 * diff + 0.26 * spec;
+      shadeOut.r = clamp(Math.round(30 + b * 74), 22, 132);
+      shadeOut.g = clamp(Math.round(48 + b * 102), 34, 170);
+      shadeOut.b = clamp(Math.round(112 + b * 124), 84, 240);
+      shadeOut.lum = clamp(b * 0.85, 0.22, 0.92);
       return shadeOut;
     }
     if (mat === 1) {
       // Parlak şampanya-altın kutu kenar şeridi
-      const b = 0.48 + 0.46 * diff + 0.48 * spec;
-      shadeOut.r = clamp(Math.round(224 + b * 31), 192, 255);
-      shadeOut.g = clamp(Math.round(184 + b * 66), 152, 248);
-      shadeOut.b = clamp(Math.round(112 + b * 78), 86, 206);
-      shadeOut.lum = clamp(b * 0.95, 0.50, 1);
+      const b = 0.50 + 0.46 * diff + 0.48 * spec;
+      shadeOut.r = clamp(Math.round(228 + b * 27), 196, 255);
+      shadeOut.g = clamp(Math.round(188 + b * 62), 156, 248);
+      shadeOut.b = clamp(Math.round(114 + b * 76), 88, 206);
+      shadeOut.lum = clamp(b * 0.95, 0.52, 1);
       return shadeOut;
     }
     if (mat === 2) {
-      // Koyu safir-indigo ipek iç yastık (altın yüzüğü patlatır)
-      const b = 0.22 + 0.52 * diff + 0.24 * spec;
-      shadeOut.r = clamp(Math.round(26 + b * 66), 18, 118);
-      shadeOut.g = clamp(Math.round(36 + b * 84), 24, 142);
-      shadeOut.b = clamp(Math.round(86 + b * 118), 62, 220);
-      shadeOut.lum = clamp(b * 0.85, 0.20, 0.92);
+      // Koyu safir-indigo ipek iç yastık
+      const b = 0.18 + 0.42 * diff + 0.18 * spec;
+      shadeOut.r = clamp(Math.round(20 + b * 48), 16, 86);
+      shadeOut.g = clamp(Math.round(28 + b * 62), 22, 108);
+      shadeOut.b = clamp(Math.round(68 + b * 96), 54, 178);
+      shadeOut.lum = clamp(b * 0.65, 0.16, 0.62);
       return shadeOut;
     }
     if (mat === 3) {
-      // 24K parlak şampanya altın yüzük halkası ve tırnakları
-      const shine = Math.pow(spec, 1.25);
-      const b = 0.50 + 0.46 * diff + 0.76 * shine;
-      shadeOut.r = clamp(Math.round(234 + b * 21), 205, 255);
-      shadeOut.g = clamp(Math.round(192 + b * 62), 160, 252);
-      shadeOut.b = clamp(Math.round(108 + b * 96), 82, 224);
-      shadeOut.lum = clamp(b, 0.56, 1);
+      // Yüksek kontrastlı 24K parlak şampanya altın yüzük halkası ve tırnakları
+      const shine = Math.pow(spec, 1.2);
+      const b = 0.58 + 0.42 * diff + 0.80 * shine;
+      shadeOut.r = 255;
+      shadeOut.g = clamp(Math.round(200 + b * 52), 182, 252);
+      shadeOut.b = clamp(Math.round(112 + b * 94), 92, 224);
+      shadeOut.lum = clamp(b, 0.64, 1);
       return shadeOut;
     }
     if (mat === 5) {
@@ -289,58 +352,83 @@ const ctx = canvas && canvas.getContext('2d');
       shadeOut.lum = 0.99;
       return shadeOut;
     }
-    // mat === 4: Aurora parıltılı pırlanta (buz beyazı + şampanya & pembe kıvılcım)
-    const glint = Math.pow(Math.max(0, Math.sin(t * 4.2 + phase * 2.1)), 5);
-    const fire = Math.sin(t * 2.6 + phase * 3.0);
-    const b = clamp(0.58 + 0.40 * diff + 0.88 * spec + 0.70 * glint, 0.52, 1.42);
-    let r = 232 + b * 23;
-    let g = 240 + b * 15;
+    // mat === 4: Keskin aurora pırlanta (buz beyazı + şampanya & gül kıvılcımı)
+    const glint = Math.pow(Math.max(0, Math.sin(t * 4.5 + phase * 2.1)), 5);
+    const fire = Math.sin(t * 2.8 + phase * 3.0);
+    const b = clamp(0.66 + 0.36 * diff + 0.92 * spec + 0.72 * glint, 0.62, 1.45);
+    let r = 238 + b * 17;
+    let g = 244 + b * 11;
     let bl = 255;
-    if (glint > 0.28) {
-      if (fire > 0.30) { r = 255; g = 166; bl = 216; }
-      else if (fire < -0.30) { r = 148; g = 236; bl = 255; }
-      else { r = 255; g = 232; bl = 162; }
+    if (glint > 0.26) {
+      if (fire > 0.30) { r = 255; g = 182; bl = 224; }
+      else if (fire < -0.30) { r = 166; g = 240; bl = 255; }
+      else { r = 255; g = 238; bl = 178; }
     }
-    shadeOut.r = clamp(Math.round(r), 185, 255);
-    shadeOut.g = clamp(Math.round(g), 196, 255);
-    shadeOut.b = clamp(Math.round(bl), 215, 255);
-    shadeOut.lum = clamp(b, 0.58, 1);
+    shadeOut.r = clamp(Math.round(r), 200, 255);
+    shadeOut.g = clamp(Math.round(g), 208, 255);
+    shadeOut.b = clamp(Math.round(bl), 224, 255);
+    shadeOut.lum = clamp(b, 0.68, 1);
     shadeOut.glint = glint;
     return shadeOut;
   }
 
   function render() {
     ctx.clearRect(0, 0, width, height);
+
+    // 1. Sıcak gece gökyüzü halesi
+    const cx = width * 0.5, cy = height * 0.47;
+    const auraR = Math.min(width, height) * 0.52;
+    const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, auraR);
+    aura.addColorStop(0, 'rgba(245, 199, 142, 0.14)');
+    aura.addColorStop(0.46, 'rgba(242, 156, 180, 0.07)');
+    aura.addColorStop(1, 'rgba(7, 10, 20, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, auraR, 0, TAU);
+    ctx.fill();
+
+    // 2. Parlayan arka plan yıldızları
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const tw = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+      ctx.fillStyle = s.rose
+        ? `rgba(242, 156, 180, ${(tw * 0.54).toFixed(2)})`
+        : `rgba(251, 224, 188, ${(tw * 0.54).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * width, s.y * height, s.r, 0, TAU);
+      ctx.fill();
+    }
+
+    // 3. İlk andan itibaren iki yandan gökyüzüne süzülen dilek fenerleri
+    for (let i = 0; i < lanterns.length; i++) {
+      const l = lanterns[i];
+      if (time < l.delay) continue;
+      const lt = time - l.delay;
+      const yFrac = l.baseY - ((lt * l.speed) % 1.38);
+      const wrappedY = yFrac < -0.12 ? yFrac + 1.38 : yFrac;
+      const xFrac = l.x + Math.sin(lt * 1.05 + l.phase) * l.sway;
+      const fadeEdge = Math.min(1, (wrappedY + 0.05) * 2.6) * Math.min(1, (1.12 - wrappedY) * 2.6);
+      const alpha = clamp(fadeEdge * 0.88 * ease(lt / 0.9), 0, 0.9);
+      drawLantern(xFrac * width, wrappedY * height, l.scale, alpha, time, l.phase);
+    }
+
     ctx.font = `bold ${fontSize}px Menlo, Consolas, "DejaVu Sans Mono", monospace`;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
 
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      const tw = (Math.sin(time * s.speed + s.phase) + 1) * 0.5;
-      if (tw < 0.3) continue;
-      ctx.fillStyle = i % 3 === 0
-        ? `rgba(242, 156, 180, ${(tw * 0.48).toFixed(2)})`
-        : `rgba(251, 224, 188, ${(tw * 0.45).toFixed(2)})`;
-      ctx.fillText(tw > 0.84 ? '✦' : (tw > 0.65 ? '+' : '·'), s.x * width, s.y * height);
-    }
-
-    const assemble = ease(time / 1.8);
-    const wiggle = time > 1.9 && time < 2.45 ? 4 * Math.sin(((time - 1.9) / 0.55) * Math.PI) : 0;
-    const swing = 102 * ease((time - 2.35) / 1.95);
-    const settle = time > 4.3 ? -4.5 * Math.sin(clamp((time - 4.3) / 0.65, 0, 1) * Math.PI) : 0;
-    // POSITIVE hinge angle swings front (+z) UPWARD (+y) and BACKWARD (-z) cleanly behind the ring!
+    const assemble = ease(time / 1.55);
+    const wiggle = time > 1.6 && time < 2.1 ? 4 * Math.sin(((time - 1.6) / 0.5) * Math.PI) : 0;
+    const swing = 104 * ease((time - 2.0) / 1.75);
+    const settle = time > 3.75 ? -4 * Math.sin(clamp((time - 3.75) / 0.6, 0, 1) * Math.PI) : 0;
     const lidAngle = ((wiggle + swing + settle) * Math.PI) / 180;
     const lidCos = Math.cos(lidAngle);
     const lidSin = Math.sin(lidAngle);
-    // Ring starts rising once the lid is ~60% open (≈3.3s) and is fully up by ≈4.6s
-    const ringRise = ease((time - 3.3) / 1.3);
+    const ringRise = ease((time - 2.85) / 1.2);
 
-    // Keep camera smoothly showcasing the front 3/4 view so the circular ring & open lid always shine!
-    const yawDeg = reduced.matches ? 24 : (28 * Math.sin(time * 0.58 + 0.55) + 6 * Math.sin(time * 0.25));
+    const yawDeg = reduced.matches ? 22 : (26 * Math.sin(time * 0.55 + 0.5) + 5 * Math.sin(time * 0.25));
     const yaw = (yawDeg * Math.PI) / 180;
-    const pitch = ((22 - 7 * ease((time - 3.4) / 2.8)) * Math.PI) / 180;
-    const zoom = 1.02 + 0.26 * ease((time - 3.5) / 3.0);
+    const pitch = ((21 - 6 * ease((time - 3.0) / 2.4)) * Math.PI) / 180;
+    const zoom = 1.0 + 0.24 * ease((time - 3.0) / 2.6);
 
     const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
     const cpitch = Math.cos(pitch), spitch = Math.sin(pitch);
@@ -353,8 +441,7 @@ const ctx = canvas && canvas.getContext('2d');
     const glints = [];
 
     const camDist = 3.55;
-    // Aspect-true projection: scaleX in cells, scaleY in cells scaled by (cellW / cellH) so spheres/rings are perfectly round!
-    const unitPx = Math.min(width, height) * 0.82 * zoom;
+    const unitPx = Math.min(width, height) * 0.76 * zoom;
     const scaleX = unitPx / cellW;
     const scaleY = unitPx / cellH;
     const rampMax = RAMP.length - 1;
@@ -369,8 +456,6 @@ const ctx = canvas && canvas.getContext('2d');
         let ny = p.ny;
         let nz = p.nz;
 
-        // Hinge lid UPWARD around (y = 0.02, z = -0.70):
-        // At lidAngle = +90deg, front point (hy=0, hz=+1.4) moves to (hy=+1.4, hz=0) -> UP!
         if (isLid && lidAngle > 0.0001) {
           const hy = y - 0.02;
           const hz = z + 0.70;
@@ -382,7 +467,6 @@ const ctx = canvas && canvas.getContext('2d');
           nz = nnz;
         }
 
-        // Ring + diamond stay hidden inside the closed box, then rise up only after the lid opens
         if (p.mat === 3 || p.mat === 4) {
           if (ringRise <= 0.001) continue;
           y -= (1 - ringRise) * 1.0;
@@ -394,10 +478,8 @@ const ctx = canvas && canvas.getContext('2d');
           z += p.sz * k;
         }
 
-        // Smoothly recenter slightly downward as the lid opens tall above the box
-        y -= 0.24 * ease((time - 2.35) / 2.0);
+        y -= 0.22 * ease((time - 2.0) / 1.9);
 
-        // Rotate by yaw (around Y) then pitch (around X)
         const rx = x * cyaw + z * syaw;
         const rz1 = -x * syaw + z * cyaw;
         const ry = y * cpitch - rz1 * spitch;
@@ -413,7 +495,7 @@ const ctx = canvas && canvas.getContext('2d');
         const inv = 1 / depth;
 
         const sx = Math.round(cols * 0.5 + rx * scaleX * inv);
-        const sy = Math.round(rows * 0.58 - ry * scaleY * inv);
+        const sy = Math.round(rows * 0.55 - ry * scaleY * inv);
         if (sx < 0 || sx >= cols || sy < 0 || sy >= rows) continue;
 
         const idx = sy * cols + sx;
@@ -430,10 +512,14 @@ const ctx = canvas && canvas.getContext('2d');
 
         const c = shadeColor(p.mat, diff, spec, p.phase, time);
         const ci = clamp(Math.round(c.lum * rampMax), 1, rampMax);
-        chBuf[idx] = p.mat === 5 ? '♡' : (p.mat === 4 && c.glint > 0.7 ? SPARK[i % SPARK.length] : RAMP[ci]);
+        chBuf[idx] = p.mat === 5
+          ? '♡'
+          : (p.mat === 6
+            ? (diff > 0.52 ? ':' : '.')
+            : (p.mat === 4 && c.glint > 0.65 ? SPARK[i % SPARK.length] : RAMP[ci]));
         colBuf[idx] = `rgb(${c.r},${c.g},${c.b})`;
 
-        if (p.mat === 4 && c.glint > 0.84 && glints.length < 7 && assemble > 0.95 && lidAngle > 0.4) {
+        if (p.mat === 4 && c.glint > 0.80 && glints.length < 7 && assemble > 0.95 && lidAngle > 0.4) {
           glints.push({ sx, sy, r: c.r, g: c.g, b: c.b });
         }
       }
@@ -462,13 +548,25 @@ const ctx = canvas && canvas.getContext('2d');
       const g = glints[i];
       const gx = offsetX + g.sx * cellW;
       const gy = offsetY + g.sy * cellH;
-      ctx.fillStyle = `rgba(${g.r},${g.g},${g.b},0.9)`;
+      ctx.fillStyle = `rgba(${g.r},${g.g},${g.b},0.94)`;
       ctx.fillText('✦', gx, gy);
-      ctx.fillStyle = `rgba(${g.r},${g.g},${g.b},0.48)`;
+      ctx.fillStyle = `rgba(251,224,188,0.62)`;
       ctx.fillText('─', gx - cellW, gy);
       ctx.fillText('─', gx + cellW, gy);
       ctx.fillText('│', gx, gy - cellH);
       ctx.fillText('│', gx, gy + cellH);
+    }
+
+    // 4. Yüzük yükseldikten sonra altta zarif "12 ARALIK · N ♡ E" imzası belirir
+    const sigAlpha = ease((time - 3.6) / 1.1) * 0.85;
+    if (sigAlpha > 0.02) {
+      ctx.save();
+      ctx.font = `500 ${clamp(Math.round(width * 0.021), 11, 14)}px "DM Sans", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = `rgba(251, 224, 188, ${sigAlpha.toFixed(2)})`;
+      ctx.fillText('1 2   A R A L I K   ·   N   ♡   E', width * 0.5, height - 18);
+      ctx.restore();
     }
   }
 

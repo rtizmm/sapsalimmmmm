@@ -1818,6 +1818,7 @@ html.auto-scrolling { scroll-behavior: auto; }
   color: var(--ink-muted);
   font-size: 0.86rem;
   font-weight: 500;
+  white-space: nowrap;
   opacity: 0.68;
   transition: opacity 0.25s, border-color 0.25s, color 0.25s, background-color 0.25s;
 }
